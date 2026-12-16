@@ -1,20 +1,28 @@
 # Clés publiques de sceau d'Aplomia
 
-Chaque photographie scellée par Aplomia porte une chaîne de vérification signée par l'une de ces clés (Ed25519). Le procès-verbal d'intégrité imprime la chaîne, la signature et l'identifiant de la clé.
+Chaque photographie scellée par Aplomia porte une chaîne de vérification signée par l'une de ces
+clés (Ed25519). Le procès-verbal d'intégrité imprime l'identifiant et l'empreinte de la clé ; la
+chaîne et la signature de chaque photographie sont dans les fichiers `chaines-de-verification.txt`
+et `verification/` du dossier de preuve.
 
-## Vérifier une signature
+## Vérifier une photographie, sans être informaticien
 
-1. Comparer la clé publique imprimée dans le dossier de preuve avec celle de `cles-sceau-publiques.txt`, pour le même identifiant.
-2. Vérifier la signature en suivant les instructions du lisez-moi joint à chaque dossier de preuve.
+Téléchargez `verifier-une-photo.html` (bouton « Download raw file »), puis ouvrez-le avec un
+navigateur récent (Firefox, Chrome, Edge ou Safari). Déposez-y le fichier `.zip` du dossier de
+preuve, tel quel, ou le dossier décompressé entier : la page retrouve chaque photographie et son
+dossier `verification/`, et vérifie toutes les photographies contresignées. La page rend un verdict
+en français, dit ce qu'elle prouve et ce qu'elle ne prouve PAS — en particulier, elle ne vérifie
+aucune date. Elle ne se connecte à rien : tout le calcul a lieu sur votre ordinateur.
 
-## Les statuts
+## Vérifier à la main
 
-- `active` : la clé signe aujourd'hui.
-- `retiree` : la clé ne signe plus, mais elle reste valable pour les signatures qu'elle a déjà posées.
-- `revoquee` : la clé ne prouve plus rien à elle seule.
+Comparez la clé imprimée dans le dossier avec celle de `cles-sceau-publiques.txt` pour le même
+identifiant, puis lancez les trois commandes OpenSSL du fichier `commandes.txt` de chaque dossier
+`verification/`.
 
-## Ce que ce dépôt ne contient pas
+Une clé « retiree » reste valable pour les signatures qu'elle a posées ; une clé « revoquee » ne
+prouve plus rien à elle seule.
 
-Aucun code, aucune donnée, aucun secret. Les clés publiées ici sont des clés **publiques** : la clé privée correspondante n'a jamais été écrite dans un fichier.
+Ce dépôt ne contient aucune donnée. Son seul code est la page `verifier-une-photo.html`, lisible
+telle quelle, sans aucune bibliothèque extérieure.
 
-L'empreinte d'une clé se recalcule depuis sa forme DER : `openssl dgst -sha256 cle.der`.
