@@ -1,0 +1,1006 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- AUCUNE CONNEXION : le navigateur interdit à cette page de charger ou d'envoyer quoi que ce
+         soit (connect-src 'none', default-src 'none'). Tout est dans ce fichier. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'"
+    />
+    <title>Vérifier une photographie scellée par Aplomia</title>
+    <style>
+      :root {
+        --fond: #ffffff;
+        --texte: #1b1b1b;
+        --doux: #555555;
+        --cadre: #d0d0d0;
+        --bon: #1d6b2f;
+        --mauvais: #a11d1d;
+        --neutre: #7a5a00;
+        --encart: #f4f4f4;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --fond: #141414;
+          --texte: #ececec;
+          --doux: #b0b0b0;
+          --cadre: #3a3a3a;
+          --bon: #6fd08a;
+          --mauvais: #ff8a8a;
+          --neutre: #f0c560;
+          --encart: #1f1f1f;
+        }
+      }
+      body {
+        margin: 0;
+        background: var(--fond);
+        color: var(--texte);
+        font:
+          17px/1.55 system-ui,
+          -apple-system,
+          "Segoe UI",
+          Roboto,
+          sans-serif;
+      }
+      main {
+        max-width: 46rem;
+        margin: 0 auto;
+        padding: 1.5rem 1rem 3rem;
+      }
+      h1 {
+        font-size: 1.6rem;
+        line-height: 1.25;
+      }
+      h2 {
+        font-size: 1.2rem;
+        margin-top: 2rem;
+      }
+      .encart {
+        background: var(--encart);
+        border: 1px solid var(--cadre);
+        border-radius: 8px;
+        padding: 0.8rem 1rem;
+      }
+      .depot {
+        border: 2px dashed var(--cadre);
+        border-radius: 8px;
+        padding: 1.2rem;
+        text-align: center;
+      }
+      .depot.actif {
+        border-color: var(--texte);
+      }
+      #verdict {
+        font-size: 1.5rem;
+        font-weight: 700;
+        margin: 0.4rem 0;
+      }
+      .conforme {
+        color: var(--bon);
+      }
+      .non_conforme {
+        color: var(--mauvais);
+      }
+      .impossible {
+        color: var(--neutre);
+      }
+      li {
+        margin: 0.35rem 0;
+      }
+      .etape-ok::marker {
+        content: "✔  ";
+        color: var(--bon);
+      }
+      .etape-echec::marker {
+        content: "✘  ";
+        color: var(--mauvais);
+      }
+      .etape-impossible::marker {
+        content: "?  ";
+        color: var(--neutre);
+      }
+      code,
+      .mono {
+        font-family: ui-monospace, Consolas, monospace;
+        font-size: 0.85em;
+        overflow-wrap: anywhere;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 0.9rem;
+      }
+      td,
+      th {
+        border: 1px solid var(--cadre);
+        padding: 0.3rem 0.5rem;
+        text-align: left;
+        vertical-align: top;
+      }
+      small {
+        color: var(--doux);
+      }
+      .choix {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        justify-content: center;
+      }
+      .choix label {
+        display: flex;
+        flex-direction: column;
+        gap: 0.3rem;
+      }
+      .recus {
+        list-style: none;
+        padding: 0;
+        max-height: 18rem;
+        overflow: auto;
+        border: 1px solid var(--cadre);
+        border-radius: 8px;
+      }
+      .recus li {
+        display: flex;
+        gap: 0.6rem;
+        align-items: center;
+        justify-content: space-between;
+        margin: 0;
+        padding: 0.25rem 0.6rem;
+        border-bottom: 1px solid var(--cadre);
+      }
+      .recus li span {
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .une-photo {
+        border: 1px solid var(--cadre);
+        border-radius: 8px;
+        padding: 0.4rem 1rem 0.8rem;
+        margin: 0.8rem 0;
+      }
+      .une-photo h3 {
+        margin: 0.4rem 0;
+        font-size: 1.15rem;
+      }
+      .verdict {
+        font-size: 1.3rem;
+        font-weight: 700;
+        margin: 0.3rem 0;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Vérifier une photographie scellée par Aplomia</h1>
+      <p class="encart">
+        <strong>Rien ne quitte votre ordinateur.</strong> Le calcul est fait par votre navigateur,
+        dans cette page. Elle s'interdit elle-même toute connexion à Internet : vous pouvez la
+        couper avant de commencer, le résultat sera le même.
+      </p>
+
+      <h2>Ce qu'il vous faut</h2>
+      <p>
+        Le dossier de preuve que l'entreprise vous a remis : le fichier <code>.zip</code> lui-même,
+        ou le dossier décompressé. Le plus simple est de <strong>déposer le fichier .zip</strong>
+        (ou le dossier entier) ci-dessous : la page retrouve chaque photographie et son dossier
+        <code>verification/NUMÉRO-IDENTIFIANT/</code> par l'empreinte que la chaîne signée
+        enregistre, et vérifie toutes les photographies contresignées d'un coup.
+      </p>
+      <p>
+        Vous pouvez aussi ajouter les fichiers en plusieurs fois — par exemple la photographie du
+        dossier <code>photos/</code>, puis les fichiers de son dossier
+        <code>verification/</code> (<code>c.txt</code>, <code>s.bin</code>, <code>cle.der</code> ou
+        <code>cle.pem</code>) : chaque ajout s'ajoute aux précédents, rien n'est remplacé.
+      </p>
+      <div class="depot" id="depot">
+        <p>Déposez ici le fichier .zip, un dossier ou des fichiers — ou choisissez :</p>
+        <p class="choix">
+          <label>Des fichiers (ou le .zip) <input type="file" id="fichiers" multiple /></label>
+          <label
+            >Un dossier entier <input type="file" id="dossier" webkitdirectory multiple
+          /></label>
+        </p>
+      </div>
+
+      <section id="recus" hidden>
+        <h2>Les fichiers reçus <small id="recus-compte"></small></h2>
+        <p><button type="button" id="tout-retirer">Tout retirer et recommencer</button></p>
+        <ul id="recus-liste" class="recus"></ul>
+      </section>
+
+      <section aria-live="polite" id="resultat" hidden>
+        <h2>Résultat</h2>
+        <p id="bilan"></p>
+        <div id="verdicts"></div>
+      </section>
+
+      <h2>Ce que cette vérification prouve</h2>
+      <ul id="prouve"></ul>
+
+      <h2>Ce que cette vérification ne prouve pas</h2>
+      <ul id="ne-prouve-pas"></ul>
+
+      <h2>Les clés d'Aplomia que cette page connaît</h2>
+      <p>
+        <small
+          >Recopiées dans cette page depuis le dépôt public d'Aplomia (liste à jour au
+          15/11/2026). Une clé « retirée » reste valable pour les signatures qu'elle a
+          déjà posées ; une clé « révoquée » ne prouve plus rien à elle seule. Comparez aussi
+          l'empreinte à l'article 6.1 des conditions générales d'Aplomia.</small
+        >
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Identifiant</th>
+            <th>Depuis le</th>
+            <th>Statut</th>
+            <th>Empreinte SHA-256 du fichier cle.der</th>
+          </tr>
+        </thead>
+        <tbody id="cles"></tbody>
+      </table>
+
+      <h2>Pour un expert</h2>
+      <p>
+        Les mêmes vérifications se font avec OpenSSL 3 : le fichier <code>commandes.txt</code> de
+        chaque dossier <code>verification/</code> donne les trois commandes et les valeurs
+        attendues. Le code de cette page est lisible tel quel (afficher la source) ; il n'utilise
+        que SHA-256 et Ed25519 de votre navigateur, et aucune bibliothèque extérieure.
+      </p>
+    </main>
+    <script>
+      "use strict";
+      // LE CŒUR DE LA PAGE DE VÉRIFICATION — sans écran, sans réseau (18/11/2026, [[LIM-227]], second
+// morceau : « la page sans la date »).
+//
+// Ce module est RECOPIÉ tel quel dans `verifier-une-photo.html` par
+// `scripts/construire-page-verification.mjs` : la page publiée est un fichier UNIQUE, qui s'ouvre
+// depuis le disque, sans connexion, et dont aucune ligne ne vient d'ailleurs. Il est éprouvé par
+// `scripts/eprouver-page-verification.mjs` avec de vraies signatures Ed25519 (clés d'essai
+// FABRIQUÉES par le banc, jamais celles d'Aplomia).
+//
+// ⛔ AUCUN APPEL RÉSEAU, AUCUNE BIBLIOTHÈQUE : le calcul est fait par le navigateur (WebCrypto :
+// SHA-256 et Ed25519). Un navigateur qui ne sait pas vérifier Ed25519 rend « vérification
+// impossible », jamais un « conforme » deviné.
+//
+// LA CHAÎNE SIGNÉE (0265, `chaine_de_verification`) :
+//   APLOMIA-SCEAU 1|c<version>|<photo>|<organisation>|<empreinte SHA-256>|<prise UTC>|<scellement UTC>
+//   [|<latitude>|<longitude>|<précision en mètres>]   (version 2 seulement)
+
+/** L'en-tête DER fixe d'une clé publique Ed25519 (SubjectPublicKeyInfo, OID 1.3.101.112). */
+const ENTETE_SPKI_ED25519 = [
+  0x30, 0x2a, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x03, 0x21, 0x00,
+];
+const PREFIXE_CHAINE = "APLOMIA-SCEAU 1";
+
+const hexDe = (octets) => Array.from(octets, (o) => o.toString(16).padStart(2, "0")).join("");
+
+function octetsDeBase64(b64) {
+  const bin = atob(b64);
+  const o = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) o[i] = bin.charCodeAt(i);
+  return o;
+}
+function octetsDeBase64Url(valeur) {
+  const b64 = valeur.replace(/-/g, "+").replace(/_/g, "/");
+  return octetsDeBase64(b64 + "=".repeat((4 - (b64.length % 4)) % 4));
+}
+
+/** La clé brute (32 octets) d'un fichier `cle.der`, ou null. */
+function cleDeDer(octets) {
+  if (octets.length !== 44) return null;
+  for (let i = 0; i < ENTETE_SPKI_ED25519.length; i++)
+    if (octets[i] !== ENTETE_SPKI_ED25519[i]) return null;
+  return octets.slice(12);
+}
+
+/** La clé brute (32 octets) d'un fichier `cle.pem`, ou null. */
+function cleDePem(texte) {
+  const m = /-----BEGIN PUBLIC KEY-----([\s\S]*?)-----END PUBLIC KEY-----/.exec(texte);
+  if (!m) return null;
+  try {
+    return cleDeDer(octetsDeBase64(m[1].replace(/\s+/g, "")));
+  } catch {
+    return null;
+  }
+}
+
+/** Lit la chaîne signée ; lève avec un message en français si elle n'a pas la forme d'Aplomia. */
+function lireChaine(texte) {
+  if (/[\r\n]/.test(texte))
+    throw new Error(
+      "la chaîne contient un retour à la ligne : ce n'est pas le fichier c.txt tel quel",
+    );
+  const p = texte.split("|");
+  if (p[0] !== PREFIXE_CHAINE)
+    throw new Error("ce fichier ne commence pas par « APLOMIA-SCEAU 1 »");
+  const version = p[1];
+  const attendu = version === "c1" ? 7 : version === "c2" ? 10 : 0;
+  if (!attendu) throw new Error(`version de chaîne inconnue (« ${version ?? ""} »)`);
+  if (p.length !== attendu)
+    throw new Error(
+      `la chaîne a ${p.length} éléments au lieu de ${attendu} pour la version ${version}`,
+    );
+  if (!/^[0-9a-f]{64}$/.test(p[4] ?? ""))
+    throw new Error("le cinquième élément n'est pas une empreinte SHA-256");
+  return {
+    version,
+    photo: p[2],
+    organisation: p[3],
+    empreinte: p[4],
+    prise: p[5],
+    scellement: p[6],
+    latitude: version === "c2" ? p[7] : "",
+    longitude: version === "c2" ? p[8] : "",
+    precision: version === "c2" ? p[9] : "",
+  };
+}
+
+/** Les lignes de `cles-sceau-publiques.txt` : environnement, date, identifiant, clé, statut. */
+function lireClesPubliees(texte) {
+  const cles = [];
+  for (const l of texte.split(/\r?\n/)) {
+    if (!l.trim() || l.startsWith("#")) continue;
+    const [environnement, date, identifiant, cle, statut] = l.split("\t");
+    if (environnement === "production" && /^[0-9a-f]{16}$/.test(identifiant ?? "") && cle && statut)
+      cles.push({ environnement, date, identifiant, cle, statut: statut.trim() });
+  }
+  return cles;
+}
+
+/**
+ * Range les fichiers choisis : la photographie, `c.txt`, `s.bin`, `cle.der` ou `cle.pem`. Les
+ * autres (`commandes.txt`…) sont ignorés et nommés. `fichiers` : [{ nom, octets: Uint8Array }].
+ */
+function classerFichiers(fichiers) {
+  const r = { photo: null, chaine: null, signature: null, cle: null, ignores: [], erreurs: [] };
+  const poser = (champ, f, valeur) => {
+    // Une clé en .pem ET en .der (chaque dossier verification/ porte les deux, 20/11/2026) : la MÊME
+    // clé, gardée une fois, l'autre fichier nommé parmi les ignorés. Deux clés DIFFÉRENTES restent
+    // une erreur. Avant ce jour, un dossier juste déposé en entier rendait NON CONFORME.
+    if (
+      champ === "cle" &&
+      r.cle &&
+      r.cle.valeur.length === valeur.length &&
+      r.cle.valeur.every((o, i) => o === valeur[i])
+    ) {
+      r.ignores.push(f.nom);
+      return;
+    }
+    if (r[champ])
+      r.erreurs.push(`deux fichiers pour le même rôle : « ${r[champ].nom} » et « ${f.nom} »`);
+    else r[champ] = { nom: f.nom, valeur };
+  };
+  for (const f of fichiers) {
+    const debut = new TextDecoder("utf-8", { fatal: false }).decode(f.octets.slice(0, 64));
+    if (debut.startsWith(PREFIXE_CHAINE)) {
+      poser("chaine", f, new TextDecoder("utf-8").decode(f.octets).replace(/\n$/, ""));
+    } else if (debut.startsWith("-----BEGIN PUBLIC KEY-----")) {
+      const c = cleDePem(new TextDecoder("utf-8").decode(f.octets));
+      if (c) poser("cle", f, c);
+      else r.erreurs.push(`« ${f.nom} » ressemble à une clé mais n'est pas une clé Ed25519`);
+    } else if (cleDeDer(f.octets)) {
+      poser("cle", f, cleDeDer(f.octets));
+    } else if (f.octets.length === 64 && /\.bin$/i.test(f.nom)) {
+      poser("signature", f, f.octets);
+    } else if (/\.txt$/i.test(f.nom) || /\.pem$/i.test(f.nom) || /\.der$/i.test(f.nom)) {
+      r.ignores.push(f.nom);
+    } else {
+      poser("photo", f, f.octets);
+    }
+  }
+  return r;
+}
+
+// ═══════════ PLUSIEURS PHOTOGRAPHIES, UN DOSSIER ENTIER, OU LE ZIP LUI-MÊME (09/12/2026) ═══════════
+//
+// LE DÉFAUT ([[LIM-395]], relevé de Ludovic, campagne écran 1, nuit du 08 au 09/12/2026) : la page
+// n'acceptait qu'une sélection à la fois, la seconde écrasait la première, et la photographie
+// (`photos/`) et ses fichiers (`verification/NUMÉRO-IDENTIFIANT/`) sont dans deux dossiers que le
+// sélecteur ne traverse pas. Il a dû COPIER la photo dans le dossier de vérification. Avec dix
+// photographies, dix copies — ou un rapport d'expert qui dit la vérification impraticable.
+//
+// DÉSORMAIS : la page cumule ce qu'on lui donne (fichiers, dossiers, archive .zip), et ces fonctions
+// rangent le tout. Un dossier de vérification est un dossier qui porte une chaîne (`c.txt`) ET une
+// signature de 64 octets (`s.bin`). Sa photographie est retrouvée PAR SON EMPREINTE — celle que la
+// chaîne enregistre — où qu'elle soit ; à défaut, par le nom que son `commandes.txt` désigne (le
+// fichier a pu changer : la vérification dira alors NON CONFORME avec les deux empreintes, ce qui est
+// exactement ce qu'un expert doit voir) ; à défaut encore, s'il n'y a qu'un dossier et qu'un fichier,
+// ensemble (la sélection d'avant ce jour). Aucun nom de fichier n'est jamais cru sur parole pour un
+// verdict CONFORME : seule l'empreinte l'est.
+
+const EXTENSIONS_NON_PHOTO = /\.(txt|pem|der|bin|ots|html?|pdf|json|csv|md|xml|zip|mjs|js)$/i;
+const lire = (octets) => new TextDecoder("utf-8", { fatal: false }).decode(octets);
+
+/** Le dossier d'un chemin (« a/b/c.txt » → « a/b »), « » à la racine. */
+function dossierDuChemin(chemin) {
+  const i = chemin.lastIndexOf("/");
+  return i === -1 ? "" : chemin.slice(0, i);
+}
+const nomDuChemin = (chemin) => chemin.slice(chemin.lastIndexOf("/") + 1);
+
+function estUneChaine(octets) {
+  if (!lire(octets.slice(0, 64)).startsWith(PREFIXE_CHAINE)) return false;
+  return !/[\r\n]/.test(lire(octets).replace(/\n$/, ""));
+}
+function estUneCle(octets) {
+  if (cleDeDer(octets)) return true;
+  const debut = lire(octets.slice(0, 64));
+  return debut.startsWith("-----BEGIN PUBLIC KEY-----");
+}
+
+/** Le nom de la photographie que désigne un `commandes.txt` d'Aplomia, ou null. */
+function photoDesCommandes(texte) {
+  const m = /"\.\.\/\.\.\/photos\/([^"]+)"/.exec(texte);
+  return m ? m[1] : null;
+}
+
+/**
+ * Range des fichiers venus de partout (`[{ chemin, octets }]`, chemins relatifs à « / ») en
+ * dossiers de vérification, chacun avec sa photographie. Rend
+ * `{ dossiers: [{ dossier, entree, photoAttendue }], sansDossier: [chemin], doublons: [chemin] }` :
+ * chaque `entree` a la forme de `classerFichiers`, prête pour `verifier`. Ne lève jamais.
+ */
+async function apparier(fichiers, subtle) {
+  // Un fichier reçu deux fois, octet pour octet (le même déposé deux fois), ne compte qu'une fois.
+  const vus = new Map();
+  const doublons = [];
+  const uniques = [];
+  for (const f of fichiers) {
+    const empreinte = hexDe(new Uint8Array(await subtle.digest("SHA-256", f.octets)));
+    const cle = `${nomDuChemin(f.chemin)}\u0000${empreinte}`;
+    const deja = vus.get(cle);
+    // Même nom, même contenu, même dossier : le même fichier. Deux cle.der identiques dans deux
+    // dossiers différents restent deux fichiers utiles (les photographies, elles, se dédoublonnent
+    // par contenu plus bas).
+    if (deja !== undefined && dossierDuChemin(deja) === dossierDuChemin(f.chemin)) {
+      doublons.push(f.chemin);
+      continue;
+    }
+    vus.set(cle, f.chemin);
+    uniques.push({ ...f, empreinte });
+  }
+
+  const parDossier = new Map();
+  for (const f of uniques) {
+    const d = dossierDuChemin(f.chemin);
+    if (!parDossier.has(d)) parDossier.set(d, []);
+    parDossier.get(d).push(f);
+  }
+  const estSignature = (f) => f.octets.length === 64 && /\.bin$/i.test(f.chemin);
+  const dossiersDeVerification = [...parDossier.entries()]
+    .filter(([, fs]) => fs.some((f) => estUneChaine(f.octets)) && fs.some(estSignature))
+    .map(([d]) => d)
+    .sort();
+  const dansUnDossier = new Set(dossiersDeVerification);
+
+  // Les photographies possibles : tout ce qui n'est ni une pièce de vérification ni un document.
+  const candidates = [];
+  const empreintesVues = new Set();
+  for (const f of uniques) {
+    const role =
+      estUneChaine(f.octets) ||
+      estUneCle(f.octets) ||
+      (estSignature(f) && dansUnDossier.has(dossierDuChemin(f.chemin)));
+    if (role || EXTENSIONS_NON_PHOTO.test(f.chemin)) continue;
+    if (empreintesVues.has(f.empreinte)) {
+      doublons.push(f.chemin);
+      continue;
+    }
+    empreintesVues.add(f.empreinte);
+    candidates.push(f);
+  }
+
+  const prises = new Set();
+  const dossiers = [];
+  for (const d of dossiersDeVerification) {
+    const pieces = parDossier
+      .get(d)
+      .filter((f) => !candidates.includes(f) && /\.(txt|pem|der|bin)$/i.test(f.chemin));
+    const entree = classerFichiers(pieces.map((f) => ({ nom: f.chemin, octets: f.octets })));
+    const commandes = pieces.find((f) => nomDuChemin(f.chemin).toLowerCase() === "commandes.txt");
+    const photoAttendue = commandes ? photoDesCommandes(lire(commandes.octets)) : null;
+    let empreinteAttendue = null;
+    try {
+      empreinteAttendue = entree.chaine ? lireChaine(entree.chaine.valeur).empreinte : null;
+    } catch {
+      empreinteAttendue = null;
+    }
+    const libres = candidates.filter((c) => !prises.has(c));
+    const photo =
+      (empreinteAttendue && candidates.find((c) => c.empreinte === empreinteAttendue)) ||
+      (photoAttendue && libres.find((c) => nomDuChemin(c.chemin) === photoAttendue)) ||
+      (dossiersDeVerification.length === 1 && libres.length === 1 ? libres[0] : null);
+    if (photo) {
+      prises.add(photo);
+      entree.photo = { nom: photo.chemin, valeur: photo.octets };
+    }
+    dossiers.push({ dossier: d, entree, photoAttendue });
+  }
+  const sansDossier = candidates.filter((c) => !prises.has(c)).map((c) => c.chemin);
+  return { dossiers, sansDossier, doublons };
+}
+
+// ─── L'ARCHIVE .zip, lue dans la page (sans bibliothèque) ───
+//
+// Le dossier de preuve est construit par JSZip (`export-proof`), sans compression (« STORE ») ; une
+// archive recompressée par un autre outil (« DEFLATE ») se lit si le navigateur sait la décompresser
+// (`DecompressionStream`, tous les navigateurs récents). Rien d'autre n'est pris en charge, et la page
+// le dit au lieu de deviner : chiffrement, ZIP64, autre méthode.
+
+const u16 = (o, i) => o[i] | (o[i + 1] << 8);
+const u32 = (o, i) => (o[i] | (o[i + 1] << 8) | (o[i + 2] << 16) | (o[i + 3] << 24)) >>> 0;
+
+/** Les entrées du répertoire central d'une archive ZIP, sans en lire le contenu. Lève en français. */
+function inventaireZip(octets) {
+  let fin = -1;
+  for (let i = octets.length - 22; i >= Math.max(0, octets.length - 22 - 65535); i--)
+    if (u32(octets, i) === 0x06054b50) {
+      fin = i;
+      break;
+    }
+  if (fin === -1) throw new Error("ce fichier n'est pas une archive ZIP lisible");
+  const total = u16(octets, fin + 10);
+  const taille = u32(octets, fin + 12);
+  let p = u32(octets, fin + 16);
+  if (total === 0xffff || taille === 0xffffffff || p === 0xffffffff)
+    throw new Error(
+      "cette archive est au format ZIP64, que cette page ne lit pas : décompressez-la, puis déposez le dossier",
+    );
+  const entrees = [];
+  for (let n = 0; n < total; n++) {
+    if (u32(octets, p) !== 0x02014b50) throw new Error("le répertoire de l'archive est abîmé");
+    const longueurNom = u16(octets, p + 28);
+    const longueurExtra = u16(octets, p + 30);
+    const longueurCommentaire = u16(octets, p + 32);
+    const nomOctets = octets.slice(p + 46, p + 46 + longueurNom);
+    const drapeaux = u16(octets, p + 8);
+    entrees.push({
+      chemin: lire(nomOctets),
+      drapeaux,
+      utf8: (drapeaux & 0x0800) !== 0,
+      chiffree: (drapeaux & 0x0001) !== 0,
+      methode: u16(octets, p + 10),
+      dateDos: u16(octets, p + 14),
+      heureDos: u16(octets, p + 12),
+      tailleCompressee: u32(octets, p + 20),
+      taille: u32(octets, p + 24),
+      versionAuteur: u16(octets, p + 4),
+      attributsExternes: u32(octets, p + 38),
+      enTeteLocal: u32(octets, p + 42),
+      octetsDuNom: nomOctets,
+    });
+    p += 46 + longueurNom + longueurExtra + longueurCommentaire;
+  }
+  return entrees;
+}
+
+/** Les FICHIERS d'une archive ZIP (`[{ chemin, octets }]`, les dossiers omis). Lève en français. */
+async function lireZip(octets) {
+  const out = [];
+  for (const e of inventaireZip(octets)) {
+    if (e.chemin.endsWith("/")) continue;
+    if (e.chiffree) throw new Error(`« ${e.chemin} » est chiffré dans l'archive`);
+    if (u32(octets, e.enTeteLocal) !== 0x04034b50)
+      throw new Error(`l'entrée « ${e.chemin} » de l'archive est abîmée`);
+    const debut =
+      e.enTeteLocal + 30 + u16(octets, e.enTeteLocal + 26) + u16(octets, e.enTeteLocal + 28);
+    const brut = octets.slice(debut, debut + e.tailleCompressee);
+    let contenu;
+    if (e.methode === 0) contenu = brut;
+    else if (e.methode === 8 && typeof DecompressionStream === "function") {
+      const flux = new Blob([brut]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+      contenu = new Uint8Array(await new Response(flux).arrayBuffer());
+    } else
+      throw new Error(
+        `« ${e.chemin} » est compressé d'une façon que ce navigateur ne lit pas : décompressez l'archive, puis déposez le dossier`,
+      );
+    if (contenu.length !== e.taille)
+      throw new Error(`« ${e.chemin} » n'a pas la taille que l'archive annonce`);
+    out.push({ chemin: e.chemin.replace(/^\/+/, ""), octets: contenu });
+  }
+  return out;
+}
+
+/**
+ * La vérification. `entree` : la sortie de `classerFichiers` ; `clesPubliees` : celles de la page ;
+ * `subtle` : `crypto.subtle`. Rend { etapes, verdict, chaine, cle } — `verdict` vaut `conforme`,
+ * `non_conforme` ou `impossible`. Ne lève jamais.
+ */
+async function verifier(entree, clesPubliees, subtle) {
+  const etapes = [];
+  const etape = (nom, etat, detail) => etapes.push({ nom, etat, detail });
+  let chaine = null;
+  let cle = null;
+
+  for (const e of entree.erreurs) etape("fichiers", "echec", e);
+  const manque = [
+    ["photo", "la photographie (le fichier du dossier photos/)"],
+    ["chaine", "c.txt"],
+    ["signature", "s.bin"],
+    ["cle", "cle.der ou cle.pem"],
+  ].filter(([k]) => !entree[k]);
+  if (manque.length)
+    etape("fichiers", "impossible", `il manque : ${manque.map(([, n]) => n).join(", ")}`);
+  if (entree.erreurs.length || manque.length)
+    return { etapes, verdict: verdictDe(etapes), chaine, cle };
+
+  // 1. La chaîne
+  try {
+    chaine = lireChaine(entree.chaine.valeur);
+    etape("chaine", "ok", "la chaîne a la forme des chaînes d'Aplomia");
+  } catch (e) {
+    etape("chaine", "echec", e.message);
+    return { etapes, verdict: verdictDe(etapes), chaine, cle };
+  }
+
+  // 2. La clé : publiée par Aplomia ? Son statut ?
+  const brute = entree.cle.valeur;
+  const identifiant = hexDe(new Uint8Array(await subtle.digest("SHA-256", brute))).slice(0, 16);
+  const der = new Uint8Array([...ENTETE_SPKI_ED25519, ...brute]);
+  const empreinteDer = hexDe(new Uint8Array(await subtle.digest("SHA-256", der)));
+  const publiee = clesPubliees.find(
+    (c) => c.identifiant === identifiant && hexDe(octetsDeBase64Url(c.cle)) === hexDe(brute),
+  );
+  cle = { identifiant, empreinteDer, publiee: publiee ?? null };
+  if (!publiee)
+    etape(
+      "cle",
+      "echec",
+      `la clé ${identifiant} n'est PAS dans la liste des clés publiées par Aplomia que porte cette page`,
+    );
+  else if (publiee.statut === "revoquee")
+    etape(
+      "cle",
+      "echec",
+      `la clé ${identifiant} est RÉVOQUÉE : une signature de cette clé ne prouve plus rien à elle seule`,
+    );
+  else
+    etape(
+      "cle",
+      "ok",
+      `la clé ${identifiant} est publiée par Aplomia (statut : ${publiee.statut === "retiree" ? "retirée, valable pour les signatures qu'elle a déjà posées" : publiee.statut})`,
+    );
+
+  // 3. La signature
+  try {
+    const k = await subtle.importKey("raw", brute, { name: "Ed25519" }, false, ["verify"]);
+    const bonne = await subtle.verify(
+      { name: "Ed25519" },
+      k,
+      entree.signature.valeur,
+      new TextEncoder().encode(entree.chaine.valeur),
+    );
+    etape(
+      "signature",
+      bonne ? "ok" : "echec",
+      bonne
+        ? "la signature est valide : cette chaîne est exactement celle que la clé a signée"
+        : "la signature NE correspond PAS à cette chaîne : la chaîne, la signature ou la clé a changé",
+    );
+  } catch {
+    etape(
+      "signature",
+      "impossible",
+      "ce navigateur ne sait pas vérifier une signature Ed25519 ; utilisez une version récente de Firefox, Chrome, Edge ou Safari, ou les commandes OpenSSL du fichier commandes.txt",
+    );
+  }
+
+  // 4. La photographie
+  const empreintePhoto = hexDe(new Uint8Array(await subtle.digest("SHA-256", entree.photo.valeur)));
+  etape(
+    "photo",
+    empreintePhoto === chaine.empreinte ? "ok" : "echec",
+    empreintePhoto === chaine.empreinte
+      ? `l'empreinte du fichier « ${entree.photo.nom} » est celle que la chaîne enregistre`
+      : `l'empreinte du fichier « ${entree.photo.nom} » (${empreintePhoto}) n'est PAS celle que la chaîne enregistre (${chaine.empreinte}) : ce n'est pas le même fichier, à l'octet près`,
+  );
+  return { etapes, verdict: verdictDe(etapes), chaine, cle };
+}
+
+function verdictDe(etapes) {
+  if (etapes.some((e) => e.etat === "echec")) return "non_conforme";
+  if (etapes.some((e) => e.etat === "impossible")) return "impossible";
+  return etapes.length ? "conforme" : "impossible";
+}
+
+/** Une date UTC de la chaîne (microsecondes) en clair, heure de Paris et UTC. */
+function dateEnClair(iso) {
+  const m = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.\d+)?Z$/.exec(iso ?? "");
+  if (!m) return iso ? `« ${iso} »` : "(absente)";
+  const d = new Date(`${m[1]}Z`);
+  const paris = new Intl.DateTimeFormat("fr-FR", {
+    timeZone: "Europe/Paris",
+    dateStyle: "long",
+    timeStyle: "medium",
+  }).format(d);
+  return `${paris} (heure de Paris) — ${m[1].replace("T", " ")} UTC`;
+}
+
+/** Le verdict en phrases, pour un lecteur qui n'est pas informaticien. */
+function rediger(resultat) {
+  const titre = {
+    conforme: "CONFORME",
+    non_conforme: "NON CONFORME",
+    impossible: "VÉRIFICATION IMPOSSIBLE",
+  }[resultat.verdict];
+  const ch = resultat.chaine;
+  // 19/11/2026 (Ludovic : « la phrase que je veux qu'un avocat retienne ») : le verdict conforme dit
+  // QUEL fichier, scellé QUAND, dans QUEL compte — et ce qui, dans cette phrase, repose encore sur la
+  // parole d'Aplomia (la date). Il ne dit pas « par qui » : la signature ne nomme pas la personne.
+  const resume = {
+    conforme: ch
+      ? `Ce fichier est, à l'octet près, celui qu'Aplomia a scellé le ${dateEnClair(ch.scellement)}, dans le compte de l'organisation ${ch.organisation}. Vous venez de le vérifier vous-même, dans votre navigateur, avec la clé publique d'Aplomia : ce calcul ne demande pas de faire confiance à Aplomia. La date de scellement, elle, est déclarée par Aplomia.`
+      : "Le fichier est, à l'octet près, celui dont Aplomia a scellé l'empreinte, et la chaîne qui le décrit a été signée par une clé publiée par Aplomia.",
+    non_conforme:
+      "Au moins une vérification a échoué (le détail est ci-dessous). Ce dossier ne permet pas d'affirmer que ce fichier est celui qu'Aplomia a scellé.",
+    impossible:
+      "La vérification n'a pas pu être menée jusqu'au bout (le détail est ci-dessous). Ce résultat ne dit rien, ni pour ni contre la photographie.",
+  }[resultat.verdict];
+  const declare = ch
+    ? [
+        `Photographie : ${ch.photo}`,
+        `Compte : organisation ${ch.organisation} — le compte Aplomia dans lequel la photographie a été enregistrée.`,
+        `Date de prise de vue : ${dateEnClair(ch.prise)} — donnée par l'horloge du téléphone.`,
+        `Date de scellement : ${dateEnClair(ch.scellement)} — donnée par l'horloge du serveur d'Aplomia, que l'utilisateur de l'application ne règle pas.`,
+        ch.version === "c2"
+          ? ch.latitude && ch.longitude
+            ? `Position : ${ch.latitude}, ${ch.longitude}${ch.precision ? ` (précision annoncée : ${ch.precision} m)` : ""} — donnée par le téléphone.`
+            : "Position : aucune (le téléphone n'en a pas donné)."
+          : "Position : non enregistrée dans cette version de la chaîne.",
+      ]
+    : [];
+  return { titre, resume, declare };
+}
+
+/** Ce que la vérification prouve, et ce qu'elle ne prouve pas — affiché EN PERMANENCE.
+ *
+ * ⛔ RÉÉCRIT LE 19/11/2026 SUR UNE MESURE DU CODE, LIGNE PAR LIGNE (demande de Ludovic : « une page qui
+ * se sous-estime est aussi fausse qu'une page qui se sur-vend »). Chaque phrase s'appuie sur un
+ * fichier relu ce jour-là — le tableau est dans `docs/runbooks/depot-public-cles-sceau.md` :
+ *   - le fichier reste dans l'espace privé de l'application (`FileSystem.documentDirectory`,
+ *     `photosService.ts`, processAsset) et aucune image n'est importée dans les photos (D-PROD-01) ;
+ *   - l'empreinte est calculée par l'APPLICATION après la fenêtre de recadrage (`CROP_WINDOW_MS`,
+ *     6 s), et le serveur scelle celle qu'il reçoit (`seal_photo`, 0260) ;
+ *   - avant de contre-signer, le serveur relit le fichier conservé et compare (`contre-signer`) ;
+ *   - la chaîne signée (`chaine_de_verification`, 0265) porte l'organisation, PAS la personne ;
+ *   - le serveur refuse l'envoi d'une photo au nom d'un autre (`photo_insert`, 0078) ;
+ *   - l'application ne lit pas l'indicateur de position simulée d'Android (aucune lecture de `mocked`).
+ * Plus de capitales d'alerte : les limites sont regroupées par principe, la date en premier. */
+const CE_QUE_CELA_PROUVE = [
+  "Que ce fichier est, à l'octet près, celui dont l'empreinte a été scellée par Aplomia. Une modification postérieure au scellement — une retouche, même d'un seul pixel, ou un simple réenregistrement de l'image — change l'empreinte et ferait échouer cette vérification.",
+  "Que la chaîne qui décrit la photographie a été signée par une clé publiée par Aplomia, et qu'aucun de ses éléments n'a été modifié depuis : l'identifiant de la photographie, le compte de l'organisation qui l'a enregistrée, son empreinte, la date de prise de vue donnée par le téléphone, la date de scellement donnée par le serveur et, pour les chaînes récentes, la position.",
+  "Qu'avant de signer, le serveur d'Aplomia a relu le fichier qu'il conserve et vérifié que son empreinte était celle qui avait été scellée : une signature n'est posée que sur un fichier resté identique.",
+  "Que la date de scellement ne vient pas du téléphone : elle est fixée par l'horloge du serveur d'Aplomia, que l'utilisateur de l'application ne règle pas.",
+  "Que cette vérification ne dépend pas d'Aplomia : elle se fait dans votre navigateur, sans connexion, avec une clé publique que vous pouvez comparer au dépôt public d'Aplomia, à son archive chez Software Heritage et à l'article 6.1 de ses conditions générales.",
+];
+const CE_QUE_CELA_NE_PROUVE_PAS = [
+  "La date, indépendamment d'Aplomia. La date de scellement est écrite par le serveur d'Aplomia : la signature prouve qu'Aplomia l'a écrite, et son exactitude repose sur Aplomia. La date de prise de vue est celle du téléphone, que son utilisateur peut régler. Chaque jour, une preuve de date indépendante d'Aplomia est enregistrée pour les contre-signatures de la veille (un ancrage public dans la chaîne Bitcoin) ; un jour où cet ancrage a échoué n'en a pas, et cette page ne sait pas encore la vérifier.",
+  "La vérité de ce que montre l'image. Une empreinte prouve qu'un fichier n'a pas changé, pas que ce qu'il montre est vrai : une scène peut avoir été arrangée, et le lien avec un chantier repose sur la déclaration de celui qui a pris la photographie. De même, la position est celle que le téléphone a donnée : elle peut être absente ou imprécise, et Android permet de la simuler par un réglage de développeur, ce que l'application ne détecte pas aujourd'hui.",
+  "La personne qui a pris la photographie. La chaîne signée nomme le compte de l'organisation, pas la personne. Aplomia enregistre le compte de l'utilisateur qui a envoyé la photographie — son serveur refuse un envoi au nom d'un autre — et le procès-verbal l'imprime ; mais cette information n'est pas dans la signature, elle repose sur les registres d'Aplomia, et elle s'efface si le compte de cette personne est supprimé.",
+  "D'où vient le fichier, et ce qui s'est passé avant le scellement. Aplomia ne peut pas établir que le fichier a été produit par son application : son serveur scelle l'empreinte qu'il reçoit avec le fichier, depuis le compte qui l'envoie, sans attestation de l'appareil ni du logiciel qui l'a produit. L'application Aplomia, elle, n'importe aucune image de la galerie : quand c'est elle qui envoie, le fichier vient de son propre viseur (ou, s'il ne s'ouvre pas, de l'appareil photo du téléphone) et reste dans son espace privé ; dans les secondes qui suivent la prise de vue, la photographie peut être recadrée, et le recadrage est scellé avec elle — c'est un cadrage, pas une retouche : rien n'est ajouté ni modifié dans l'image, et l'image d'avant le recadrage n'est pas conservée ; ensuite l'empreinte est calculée, et toute modification du fichier, même s'il attend plusieurs jours avant d'être envoyé, ferait échouer cette vérification.",
+  "La clé, au-delà de son statut publié. La signature vaut tant que la clé privée reste sous le seul contrôle d'Aplomia ; si elle était compromise, Aplomia la déclarerait révoquée dans son dépôt public. La liste des clés de cette page est datée : vérifiez le statut actuel de la clé dans le dépôt public d'Aplomia.",
+  "Cette page ne remplace pas l'avis d'un expert.",
+];
+
+      const CLES_PUBLIEES_TEXTE = "production\t2026-11-15\t18105510bf24c7a9\t0kvP5fl4Ly3X-hmGcKPgX1fkJzsrWrUvmAIyQgdC2w4\tactive\n";
+      const CLES = lireClesPubliees(CLES_PUBLIEES_TEXTE);
+      const $ = (id) => document.getElementById(id);
+      const remplir = (ul, lignes, classe) => {
+        ul.replaceChildren(
+          ...lignes.map((t) => {
+            const li = document.createElement("li");
+            li.textContent = t;
+            if (classe) li.className = classe;
+            return li;
+          }),
+        );
+      };
+      remplir($("prouve"), CE_QUE_CELA_PROUVE);
+      remplir($("ne-prouve-pas"), CE_QUE_CELA_NE_PROUVE_PAS);
+      (async () => {
+        const lignes = [];
+        for (const c of CLES) {
+          const der = new Uint8Array([...ENTETE_SPKI_ED25519, ...octetsDeBase64Url(c.cle)]);
+          const h = new Uint8Array(await crypto.subtle.digest("SHA-256", der));
+          const tr = document.createElement("tr");
+          for (const v of [
+            c.identifiant,
+            c.date,
+            c.statut,
+            Array.from(h, (o) => o.toString(16).padStart(2, "0")).join(""),
+          ]) {
+            const td = document.createElement("td");
+            td.textContent = v;
+            if (v.length > 20) td.className = "mono";
+            tr.append(td);
+          }
+          lignes.push(tr);
+        }
+        $("cles").replaceChildren(...lignes);
+      })();
+
+      // ─── LES FICHIERS REÇUS : ils s'ajoutent, rien n'est remplacé (09/12/2026) ───
+      // Un fichier choisi seul n'a pas de chemin : il est rangé sous « ajout N/ », pour que deux ajouts
+      // venus de deux dossiers différents (la photographie, puis son dossier verification/) ne se
+      // confondent jamais. Un dossier ou une archive garde ses chemins.
+      const recus = new Map();
+      let ajouts = 0;
+      const el = (balise, texte, classe) => {
+        const n = document.createElement(balise);
+        if (texte !== undefined) n.textContent = texte;
+        if (classe) n.className = classe;
+        return n;
+      };
+      const erreurs = [];
+
+      async function ajouter(entrees) {
+        ajouts += 1;
+        for (const { chemin, fichier } of entrees) {
+          const octets = new Uint8Array(await fichier.arrayBuffer());
+          const estZip =
+            /\.zip$/i.test(chemin) || (octets[0] === 0x50 && octets[1] === 0x4b && octets[2] === 3);
+          if (estZip) {
+            try {
+              for (const e of await lireZip(octets)) recus.set(`${chemin}/${e.chemin}`, e.octets);
+            } catch (e) {
+              erreurs.push(`« ${chemin} » : ${e.message}.`);
+            }
+          } else recus.set(chemin.includes("/") ? chemin : `ajout ${ajouts}/${chemin}`, octets);
+        }
+        await rafraichir();
+      }
+
+      async function rafraichir() {
+        $("recus").hidden = recus.size === 0 && erreurs.length === 0;
+        $("recus-compte").textContent = `(${recus.size})`;
+        $("recus-liste").replaceChildren(
+          ...[...erreurs.map((t) => [null, t]), ...[...recus.keys()].sort().map((c) => [c, c])].map(
+            ([cle, texte]) => {
+              const li = el("li");
+              li.append(el("span", texte, cle ? "mono" : "impossible"));
+              if (cle) {
+                const b = el("button", "Retirer");
+                b.type = "button";
+                b.addEventListener("click", () => {
+                  recus.delete(cle);
+                  rafraichir();
+                });
+                li.append(b);
+              }
+              return li;
+            },
+          ),
+        );
+        const fichiers = [...recus].map(([chemin, octets]) => ({ chemin, octets }));
+        const { dossiers, sansDossier } = await apparier(fichiers, crypto.subtle);
+        const resultats = [];
+        for (const d of dossiers)
+          resultats.push({ d, r: await verifier(d.entree, CLES, crypto.subtle) });
+        $("resultat").hidden = recus.size === 0;
+        const compte = (v) => resultats.filter((x) => x.r.verdict === v).length;
+        $("bilan").textContent = dossiers.length
+          ? `${dossiers.length} photographie(s) contresignée(s) vérifiée(s) : ${compte("conforme")} conforme(s), ${compte("non_conforme")} non conforme(s), ${compte("impossible")} impossible(s) à vérifier.`
+          : "Aucun dossier verification/ parmi les fichiers reçus : ajoutez le dossier de la photographie (c.txt, s.bin, cle.der), ou déposez le .zip entier.";
+        const blocs = resultats.map(({ d, r }) => {
+          const texte = rediger(r);
+          const bloc = el("section", undefined, "une-photo");
+          bloc.append(
+            el("h3", r.chaine ? `Photographie ${r.chaine.photo}` : `Dossier ${d.dossier || "(racine)"}`),
+            el("p", texte.titre, `verdict ${r.verdict}`),
+            el("p", texte.resume),
+          );
+          const fichiersVus = el(
+            "p",
+            `Fichier vérifié : ${d.entree.photo ? d.entree.photo.nom : `aucun${d.photoAttendue ? ` (attendu : photos/${d.photoAttendue})` : ""}`} — dossier ${d.dossier || "(racine)"}`,
+          );
+          fichiersVus.className = "mono";
+          const etapes = el("ul");
+          etapes.append(
+            ...r.etapes.map((e) =>
+              el("li", e.detail.charAt(0).toUpperCase() + e.detail.slice(1) + ".", `etape-${e.etat}`),
+            ),
+          );
+          bloc.append(fichiersVus, el("h4", "Les vérifications"), etapes);
+          if (texte.declare.length) {
+            const declare = el("ul");
+            remplir(declare, texte.declare);
+            bloc.append(
+              el("h4", "Ce que la chaîne signée déclare"),
+              el(
+                "small",
+                "Ce sont des déclarations, signées par Aplomia. La signature prouve qu'elles n'ont pas été modifiées, pas qu'elles sont exactes : lisez « Ce que cette vérification ne prouve pas ».",
+              ),
+              declare,
+            );
+          }
+          if (r.cle)
+            bloc.append(
+              el("p", `Clé ${r.cle.identifiant} — empreinte SHA-256 de cle.der : ${r.cle.empreinteDer}`, "mono"),
+            );
+          return bloc;
+        });
+        if (sansDossier.length) {
+          const bloc = el("section", undefined, "une-photo");
+          const liste = el("ul");
+          remplir(liste, sansDossier);
+          bloc.append(
+            el("h3", "Fichiers sans dossier de vérification"),
+            el(
+              "p",
+              "Aucun dossier verification/ reçu ne correspond à ces fichiers : soit leur dossier n'a pas été ajouté, soit la photographie n'a pas (encore) été contresignée — le procès-verbal le dit, photographie par photographie. Ils ne sont ni conformes ni non conformes : ils ne sont pas vérifiés.",
+            ),
+            liste,
+          );
+          blocs.push(bloc);
+        }
+        $("verdicts").replaceChildren(...blocs);
+      }
+
+      $("tout-retirer").addEventListener("click", () => {
+        recus.clear();
+        erreurs.length = 0;
+        $("fichiers").value = "";
+        $("dossier").value = "";
+        rafraichir();
+      });
+      const depuisSelecteur = (liste) =>
+        [...liste].map((f) => ({ chemin: f.webkitRelativePath || f.name, fichier: f }));
+      $("fichiers").addEventListener("change", (e) => {
+        ajouter(depuisSelecteur(e.target.files));
+        e.target.value = "";
+      });
+      $("dossier").addEventListener("change", (e) => {
+        ajouter(depuisSelecteur(e.target.files));
+        e.target.value = "";
+      });
+
+      // Un dossier DÉPOSÉ se parcourt entrée par entrée (l'API des entrées du navigateur) ; un
+      // navigateur qui ne la connaît pas reçoit les fichiers déposés, sans leurs dossiers.
+      const lireEntree = (entree, prefixe) =>
+        new Promise((resoudre) => {
+          if (entree.isFile) {
+            entree.file(
+              (f) => resoudre([{ chemin: `${prefixe}${f.name}`, fichier: f }]),
+              () => resoudre([]),
+            );
+            return;
+          }
+          const lecteur = entree.createReader();
+          const tout = [];
+          const lot = () =>
+            lecteur.readEntries(async (morceau) => {
+              if (morceau.length === 0) {
+                const r = [];
+                for (const e of tout) r.push(...(await lireEntree(e, `${prefixe}${entree.name}/`)));
+                resoudre(r);
+                return;
+              }
+              tout.push(...morceau);
+              lot();
+            }, () => resoudre([]));
+          lot();
+        });
+      const depot = $("depot");
+      depot.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        depot.classList.add("actif");
+      });
+      depot.addEventListener("dragleave", () => depot.classList.remove("actif"));
+      depot.addEventListener("drop", async (e) => {
+        e.preventDefault();
+        depot.classList.remove("actif");
+        const items = [...(e.dataTransfer.items ?? [])];
+        const entrees = items.map((i) => (i.webkitGetAsEntry ? i.webkitGetAsEntry() : null));
+        if (entrees.length && entrees.every(Boolean)) {
+          const tout = [];
+          for (const en of entrees) tout.push(...(await lireEntree(en, "")));
+          ajouter(tout);
+        } else ajouter(depuisSelecteur(e.dataTransfer.files));
+      });
+    </script>
+  </body>
+</html>
