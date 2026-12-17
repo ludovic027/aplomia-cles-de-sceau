@@ -183,7 +183,7 @@
       <h2>Ce qu'il vous faut</h2>
       <p>
         Le dossier de preuve que l'entreprise vous a remis : le fichier <code>.zip</code> lui-même,
-        ou le dossier décompressé. Le plus simple est de <strong>déposer le fichier .zip</strong>
+        ou le dossier décompressé. Le plus simple est de <strong>choisir le fichier .zip</strong>
         (ou le dossier entier) ci-dessous : la page retrouve chaque photographie et son dossier
         <code>verification/NUMÉRO-IDENTIFIANT/</code> par l'empreinte que la chaîne signée
         enregistre, et vérifie toutes les photographies contresignées d'un coup.
@@ -195,7 +195,15 @@
         <code>cle.pem</code>) : chaque ajout s'ajoute aux précédents, rien n'est remplacé.
       </p>
       <div class="depot" id="depot">
-        <p>Déposez ici le fichier .zip, un dossier ou des fichiers — ou choisissez :</p>
+        <p>Choisissez le fichier .zip, un dossier ou des fichiers :</p>
+        <p>
+          « Un dossier entier » : choisissez le dossier qui contient <code>photos/</code> et
+          <code>verification/</code>, pas l'un des deux.
+        </p>
+        <p id="glisser" hidden>
+          <strong>Le glisser-déposer n'est pas pris en charge par cette page.</strong> Utilisez l'un
+          des deux boutons ci-dessous.
+        </p>
         <p class="choix">
           <label>Des fichiers (ou le .zip) <input type="file" id="fichiers" multiple /></label>
           <label
@@ -548,7 +556,7 @@ function inventaireZip(octets) {
   let p = u32(octets, fin + 16);
   if (total === 0xffff || taille === 0xffffffff || p === 0xffffffff)
     throw new Error(
-      "cette archive est au format ZIP64, que cette page ne lit pas : décompressez-la, puis déposez le dossier",
+      "cette archive est au format ZIP64, que cette page ne lit pas : décompressez-la, puis choisissez le dossier décompressé (« Un dossier entier »)",
     );
   const entrees = [];
   for (let n = 0; n < total; n++) {
@@ -596,7 +604,7 @@ async function lireZip(octets) {
       contenu = new Uint8Array(await new Response(flux).arrayBuffer());
     } else
       throw new Error(
-        `« ${e.chemin} » est compressé d'une façon que ce navigateur ne lit pas : décompressez l'archive, puis déposez le dossier`,
+        `« ${e.chemin} » est compressé d'une façon que ce navigateur ne lit pas : décompressez l'archive, puis choisissez le dossier décompressé (« Un dossier entier »)`,
       );
     if (contenu.length !== e.taille)
       throw new Error(`« ${e.chemin} » n'a pas la taille que l'archive annonce`);
@@ -958,49 +966,23 @@ const CE_QUE_CELA_NE_PROUVE_PAS = [
         e.target.value = "";
       });
 
-      // Un dossier DÉPOSÉ se parcourt entrée par entrée (l'API des entrées du navigateur) ; un
-      // navigateur qui ne la connaît pas reçoit les fichiers déposés, sans leurs dossiers.
-      const lireEntree = (entree, prefixe) =>
-        new Promise((resoudre) => {
-          if (entree.isFile) {
-            entree.file(
-              (f) => resoudre([{ chemin: `${prefixe}${f.name}`, fichier: f }]),
-              () => resoudre([]),
-            );
-            return;
-          }
-          const lecteur = entree.createReader();
-          const tout = [];
-          const lot = () =>
-            lecteur.readEntries(async (morceau) => {
-              if (morceau.length === 0) {
-                const r = [];
-                for (const e of tout) r.push(...(await lireEntree(e, `${prefixe}${entree.name}/`)));
-                resoudre(r);
-                return;
-              }
-              tout.push(...morceau);
-              lot();
-            }, () => resoudre([]));
-          lot();
-        });
+      // LE GLISSER-DÉPOSER EST RETIRÉ (17/12/2026, décision de Ludovic, [[LIM-430]]). Vu par Ludovic le 16/12 :
+      // un dossier de preuve lâché sur la page n'ajoutait RIEN. ◇ Cause probable, NON mesurée : la page s'ouvre
+      // depuis le disque (file://, comme le dit le lisez-moi) et l'API des entrées (webkitGetAsEntry, puis
+      // file()) y échoue — l'ancien code avalait cet échec sans un mot (« () => resoudre([]) »).
+      // La promesse « Déposez ici » est retirée ; restent les deux boutons. Ce bloc n'existe que pour qu'un
+      // fichier lâché par habitude ne REMPLACE pas la page (le comportement par défaut du navigateur) et que
+      // la page dise quoi faire à la place.
       const depot = $("depot");
-      depot.addEventListener("dragover", (e) => {
+      const glisserRefuse = (e) => {
         e.preventDefault();
-        depot.classList.add("actif");
-      });
-      depot.addEventListener("dragleave", () => depot.classList.remove("actif"));
-      depot.addEventListener("drop", async (e) => {
-        e.preventDefault();
-        depot.classList.remove("actif");
-        const items = [...(e.dataTransfer.items ?? [])];
-        const entrees = items.map((i) => (i.webkitGetAsEntry ? i.webkitGetAsEntry() : null));
-        if (entrees.length && entrees.every(Boolean)) {
-          const tout = [];
-          for (const en of entrees) tout.push(...(await lireEntree(en, "")));
-          ajouter(tout);
-        } else ajouter(depuisSelecteur(e.dataTransfer.files));
-      });
+        if (e.type === "drop") {
+          depot.classList.remove("actif");
+          $("glisser").hidden = false;
+        }
+      };
+      window.addEventListener("dragover", glisserRefuse);
+      window.addEventListener("drop", glisserRefuse);
     </script>
   </body>
 </html>
