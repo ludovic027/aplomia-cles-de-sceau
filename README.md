@@ -8,7 +8,7 @@ et `verification/` du dossier de preuve.
 ## Vérifier une photographie, sans être informaticien
 
 Téléchargez `verifier-une-photo.html` (bouton « Download raw file »), puis ouvrez-le avec un
-navigateur récent (Firefox, Chrome, Edge ou Safari). Déposez-y le fichier `.zip` du dossier de
+navigateur récent (Firefox, Chrome, Edge ou Safari). Choisissez-y le fichier `.zip` du dossier de
 preuve, tel quel, ou le dossier décompressé entier : la page retrouve chaque photographie et son
 dossier `verification/`, et vérifie toutes les photographies contresignées. La page rend un verdict
 en français, dit ce qu'elle prouve et ce qu'elle ne prouve PAS — en particulier, elle ne vérifie
